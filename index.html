@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05070f" />
+<meta name="description" content="수업용 스네이크워(Snake War) 아케이드 웹게임 - 단일 HTML 파일" />
+<title>스네이크워 · Snake War</title>
+<style>
+  :root{
+    --bg:#05070f;
+    --panel:rgba(11,18,31,.88);
+    --panel-2:rgba(16,26,42,.92);
+    --line:rgba(90,240,220,.20);
+    --mint:#46f5cf;
+    --violet:#8b5cf6;
+    --pink:#ff6fa5;
+    --danger:#ff5a72;
+    --txt:#e8f7f4;
+    --muted:#8ea6ba;
+    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:var(--font);overscroll-behavior:none;}
+  body{user-select:none;-webkit-user-select:none;position:fixed;inset:0;}
+  #game{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair;background:#05070f;}
+  .hidden{display:none !important;}
+
+  /* ---------- 공통 ---------- */
+  .glow-text{
+    background:linear-gradient(100deg,#7dffcd 0%,#46f5cf 38%,#6ee7ff 62%,#a97bff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .btn{
+    border:1px solid rgba(70,245,207,.35);background:rgba(70,245,207,.10);
+    color:var(--txt);font-family:inherit;font-weight:700;font-size:16px;
+    padding:14px 18px;border-radius:14px;cursor:pointer;transition:.18s ease;
+  }
+  .btn:hover{background:rgba(70,245,207,.18);transform:translateY(-1px);}
+  .btn:active{transform:translateY(1px) scale(.99);}
+  .btn.primary{
+    background:linear-gradient(135deg,#46f5cf,#39c9ff 55%,#8b5cf6);
+    color:#05121a;border:0;box-shadow:0 10px 30px rgba(70,245,207,.28);
+    font-size:19px;letter-spacing:.4px;
+  }
+  .btn.ghost{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14);color:#cfe3e0;font-size:15px;}
+
+  /* ---------- 시작 화면 ---------- */
+  #menu{
+    position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;
+    padding:18px;z-index:30;
+    background:
+      radial-gradient(900px 520px at 50% 8%,rgba(70,245,207,.10),transparent 60%),
+      radial-gradient(760px 520px at 82% 96%,rgba(139,92,246,.14),transparent 62%),
+      rgba(4,7,14,.72);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    overflow-y:auto;
+  }
+  .card{
+    width:min(460px,100%);margin:auto;background:var(--panel);border:1px solid var(--line);
+    border-radius:26px;padding:26px 22px 22px;text-align:center;
+    box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .badge{
+    display:inline-block;font-size:11px;letter-spacing:1.6px;font-weight:700;
+    color:#7dffcd;border:1px solid rgba(125,255,205,.28);background:rgba(125,255,205,.07);
+    padding:5px 11px;border-radius:999px;
+  }
+  .logo{margin:14px 0 2px;font-size:clamp(32px,9vw,42px);font-weight:900;letter-spacing:1px;line-height:1.05;}
+  .logo small{display:block;font-size:15px;font-weight:700;letter-spacing:6px;color:#9fb9c9;margin-top:8px;}
+  .lead{margin:12px 0 18px;font-size:13.5px;line-height:1.6;color:var(--muted);}
+  .section-title{font-size:12px;font-weight:800;letter-spacing:1.2px;color:#7f9aae;margin:16px 0 9px;text-align:left;}
+  .row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .diff{
+    border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.035);
+    color:#b9cfd8;border-radius:13px;padding:11px 4px;font-family:inherit;
+    font-size:14.5px;font-weight:700;cursor:pointer;transition:.16s;
+  }
+  .diff small{display:block;font-size:10.5px;font-weight:600;color:#6d8798;margin-top:3px;letter-spacing:0;}
+  .diff:hover{background:rgba(255,255,255,.07);}
+  .diff.active{
+    border-color:rgba(70,245,207,.65);background:rgba(70,245,207,.14);color:#d8fff6;
+    box-shadow:0 0 0 3px rgba(70,245,207,.10),0 6px 18px rgba(70,245,207,.12);
+  }
+  .diff.active small{color:#7dffcd;}
+  .skins{display:flex;gap:10px;justify-content:space-between;align-items:center;}
+  .skin{
+    width:100%;aspect-ratio:1/1;max-width:56px;border-radius:50%;cursor:pointer;
+    border:2px solid rgba(255,255,255,.12);background:transparent;padding:3px;transition:.16s;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .skin i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 14px currentColor;}
+  .skin:hover{transform:translateY(-2px);}
+  .skin.active{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.14);}
+  .skin-name{margin-top:8px;font-size:12.5px;color:#9fb9c9;font-weight:600;letter-spacing:.4px;}
+  #startBtn{width:100%;margin-top:20px;padding:17px;border-radius:16px;font-weight:800;}
+  .howto{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+  .howto div{
+    border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);
+    border-radius:12px;padding:9px 10px;font-size:11.5px;line-height:1.45;color:#8fa9bb;text-align:left;
+  }
+  .howto b{display:block;color:#cfe6ea;font-size:11.5px;margin-bottom:2px;}
+  .best-line{margin-top:14px;font-size:12px;color:#7f9aae;letter-spacing:.3px;}
+  .best-line b{color:#ffd166;font-weight:800;}
+  #menuSoundBtn{
+    position:absolute;top:16px;right:16px;width:42px;height:42px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.14);background:rgba(10,16,28,.75);color:#cfe6ea;
+    font-size:18px;cursor:pointer;z-index:5;
+  }
+
+  /* ---------- 게임 HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:20;}
+  .hud-top{
+    position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  }
+  .stat{
+    display:flex;align-items:baseline;gap:6px;background:rgba(8,14,24,.62);
+    border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 11px;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .stat .label{font-size:10.5px;font-weight:700;letter-spacing:1px;color:#7d95a6;}
+  .stat .val{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;color:#eafff9;}
+  #rankBadge{
+    margin-left:auto;background:rgba(70,245,207,.14);border:1px solid rgba(70,245,207,.42);
+    color:#c9fff2;font-weight:800;font-size:13.5px;padding:7px 12px;border-radius:12px;
+    font-variant-numeric:tabular-nums;letter-spacing:.3px;
+  }
+  #hudSoundBtn{
+    pointer-events:auto;width:38px;height:38px;border-radius:11px;font-size:16px;
+    border:1px solid rgba(255,255,255,.10);background:rgba(8,14,24,.62);color:#cfe6ea;cursor:pointer;
+  }
+  #board{
+    position:absolute;top:calc(62px + env(safe-area-inset-top));right:12px;width:188px;
+    background:rgba(8,14,24,.60);border:1px solid rgba(255,255,255,.08);border-radius:14px;
+    padding:9px 9px 7px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  #board .bt{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#7d95a6;margin:0 3px 6px;}
+  .brow{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 3px;border-radius:7px;color:#c6dbe4;}
+  .brow .r{width:14px;color:#6f8899;font-weight:800;font-size:11px;text-align:right;}
+  .brow .dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;}
+  .brow .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  .brow .s{font-variant-numeric:tabular-nums;font-weight:800;color:#dff6f1;}
+  .brow.me{background:rgba(70,245,207,.14);color:#eafff9;}
+  .brow.me .n{color:#7dffcd;font-weight:800;}
+  #minimap{
+    position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));
+    width:148px;height:100px;border-radius:12px;
+  }
+  #edgeWarn{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-size:13px;font-weight:800;letter-spacing:2px;color:#ffd0d8;
+    background:rgba(255,60,90,.16);border:1px solid rgba(255,90,114,.5);
+    padding:7px 14px;border-radius:999px;opacity:0;transition:opacity .2s;
+  }
+  #edgeWarn.on{opacity:1;animation:pulse .9s infinite;}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  #boostBtn{
+    position:absolute;right:calc(16px + env(safe-area-inset-right));
+    bottom:calc(18px + env(safe-area-inset-bottom));
+    width:94px;height:94px;border-radius:50%;pointer-events:auto;cursor:pointer;
+    border:2px solid rgba(70,245,207,.45);background:radial-gradient(circle at 34% 30%,rgba(70,245,207,.30),rgba(8,16,26,.82) 72%);
+    color:#d8fff6;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:1px;
+    box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 0 22px rgba(70,245,207,.14);
+    transition:.12s;
+  }
+  #boostBtn small{display:block;font-size:9.5px;font-weight:700;color:#7dffcd;letter-spacing:1px;margin-top:2px;}
+  #boostBtn.on{transform:scale(.94);background:radial-gradient(circle at 34% 30%,rgba(255,209,102,.45),rgba(30,18,8,.9) 72%);border-color:rgba(255,209,102,.75);}
+  #joyBase{
+    position:fixed;left:0;top:0;width:104px;height:104px;border-radius:50%;
+    border:1.5px solid rgba(70,245,207,.35);background:rgba(70,245,207,.05);
+    pointer-events:none;opacity:0;transition:opacity .12s;z-index:19;
+  }
+  #joyBase.on{opacity:1;}
+  #joyKnob{
+    position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,rgba(125,255,205,.9),rgba(70,245,207,.55));
+    box-shadow:0 0 18px rgba(70,245,207,.5);
+  }
+  #pauseNote{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:800;letter-spacing:3px;color:#cfe6ea;
+    background:rgba(4,7,14,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  }
+
+  /* ---------- 게임 오버 ---------- */
+  #over{
+    position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:18px;z-index:40;
+    background:radial-gradient(700px 420px at 50% 30%,rgba(255,90,114,.12),transparent 65%),rgba(4,7,14,.74);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);overflow-y:auto;
+  }
+  #over .card{padding:26px 22px 20px;}
+  .over-title{font-size:clamp(28px,8vw,36px);font-weight:900;letter-spacing:2px;margin:6px 0 4px;
+    background:linear-gradient(100deg,#ff8fa3,#ff5a72 50%,#ffb86b);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  #overReason{font-size:13.5px;color:#9fb9c9;margin-bottom:18px;}
+  .final-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px;}
+  .final-grid div{
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);
+    border-radius:14px;padding:11px 8px;
+  }
+  .final-grid span{display:block;font-size:10.5px;letter-spacing:1.2px;color:#7d95a6;font-weight:700;margin-bottom:4px;}
+  .final-grid b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;color:#eafff9;}
+  .final-grid div.hi b{color:#ffd166;}
+  #newRecord{
+    display:none;margin:-4px 0 14px;font-size:12px;font-weight:800;color:#05121a;
+    background:linear-gradient(135deg,#ffd166,#ffb86b);border-radius:999px;padding:6px 12px;
+  }
+  #newRecord.on{display:inline-block;animation:pop .5s ease;}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .over-btns{display:grid;grid-template-columns:1fr;gap:9px;}
+
+  @media (max-width:520px){
+    #board{width:146px;top:calc(58px + env(safe-area-inset-top));}
+    .brow{font-size:11px;}
+    #minimap{width:112px;height:76px;}
+    #boostBtn{width:82px;height:82px;font-size:13px;}
+    .stat .val{font-size:15px;}
+    .howto{grid-template-columns:1fr;}
+    .card{padding:22px 18px 18px;}
+  }
+  @media (max-height:640px){
+    .logo{margin-top:8px;font-size:30px;}
+    .lead{margin:8px 0 12px;}
+    #startBtn{margin-top:14px;padding:14px;}
+    .howto{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="800" height="600"></canvas>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="stat"><span class="label">점수</span><span class="val" id="scoreVal">0</span></div>
+    <div class="stat"><span class="label">길이</span><span class="val" id="lenVal">10</span></div>
+    <div id="rankBadge">1위 / 7</div>
+    <button id="hudSoundBtn" type="button" title="효과음 켜기/끄기">🔊</button>
+  </div>
+
+  <div id="board">
+    <p class="bt">LIVE TOP 5</p>
+    <div id="boardRows"></div>
+  </div>
+
+  <canvas id="minimap"></canvas>
+
+  <div id="edgeWarn">⚠ 경계 접근</div>
+
+  <button id="boostBtn" type="button">부스트<small>누르고 있기</small></button>
+
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div id="pauseNote" class="hidden">일시정지 · 화면을 누르면 계속</div>
+</div>
+
+<!-- ================= 시작 화면 ================= -->
+<div id="menu">
+  <button id="menuSoundBtn" type="button" title="효과음 켜기/끄기">🔊</button>
+  <div class="card">
+    <span class="badge">AI 바이브코딩 수업용 웹게임</span>
+    <h1 class="logo glow-text">SNAKE WAR<small>스네이크워</small></h1>
+    <p class="lead">먹이를 먹고 길게 자라, 6마리의 AI 뱀을 피해 1위를 차지하세요.<br/>다른 뱀의 몸통에 머리를 부딪히면 게임 오버!</p>
+
+    <p class="section-title">난이도 선택</p>
+    <div class="row-3">
+      <button class="diff" data-diff="easy" type="button">쉬움<small>느긋한 AI</small></button>
+      <button class="diff active" data-diff="normal" type="button">보통<small>기본</small></button>
+      <button class="diff" data-diff="hard" type="button">어려움<small>사나운 AI</small></button>
+    </div>
+
+    <p class="section-title">내 뱀 스킨</p>
+    <div class="skins" id="skinList"></div>
+    <p class="skin-name" id="skinName">민트 네온</p>
+
+    <button id="startBtn" class="btn primary" type="button">게임 시작</button>
+
+    <div class="howto">
+      <div><b>PC</b>마우스를 움직여 방향 전환<br/>클릭 또는 스페이스바 = 부스트</div>
+      <div><b>모바일 · 태블릿</b>화면을 드래그해 방향 전환<br/>오른쪽 아래 부스트 버튼</div>
+    </div>
+
+    <p class="best-line">최고 점수 <b id="menuBest">0</b></p>
+  </div>
+</div>
+
+<!-- ================= 게임 오버 ================= -->
+<div id="over" class="hidden">
+  <div class="card">
+    <div class="over-title">GAME OVER</div>
+    <p id="overReason">몸통에 부딪혔어요!</p>
+    <div id="newRecord">🏆 신기록 달성!</div>
+    <div class="final-grid">
+      <div><span>점수</span><b id="overScore">0</b></div>
+      <div><span>길이</span><b id="overLen">0</b></div>
+      <div><span>순위</span><b id="overRank">7위</b></div>
+      <div class="hi"><span>최고 점수</span><b id="overBest">0</b></div>
+    </div>
+    <div class="over-btns">
+      <button id="restartBtn" class="btn primary" type="button">다시 시작</button>
+      <button id="homeBtn" class="btn ghost" type="button">시작 화면으로</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     0. 설정값
+     ========================================================= */
+  var CONFIG = {
+    worldW: 2600,
+    worldH: 1800,
+    aiCount: 6,
+    foodTarget: 240,
+    segSpacing: 11,
+    headRadius: 15,
+    baseSegments: 10,
+    minSegments: 7,
+    baseSpeed: 172,
+    boostMul: 1.82,
+    turnRate: 4.9,
+    boostTurnRate: 3.9,
+    boostDrain: 5.0,
+    edgeWarnDist: 230
+  };
+
+  var DIFF = {
+    easy:   { key: 'easy',   label: '쉬움',  aiSpeed: 0.82, aiTurn: 0.88, aiAggro: 0.22, aiBoostChance: 0.20, foodScale: 1.25 },
+    normal: { key: 'normal', label: '보통',  aiSpeed: 1.00, aiTurn: 1.00, aiAggro: 0.45, aiBoostChance: 0.50, foodScale: 1.00 },
+    hard:   { key: 'hard',   label: '어려움', aiSpeed: 1.09, aiTurn: 1.12, aiAggro: 0.66, aiBoostChance: 0.85, foodScale: 0.85 }
+  };
+
+  var SKINS = [
+    { id: 'mint',   name: '민트 네온',  body: '#39f5b0', dark: '#0f9c74', glow: '#7dffcd' },
+    { id: 'cyan',   name: '시안 블루',  body: '#43d9ff', dark: '#0e7fa6', glow: '#9beeff' },
+    { id: 'pink',   name: '핑크 캔디',  body: '#ff6fa5', dark: '#b83a6c', glow: '#ffb3cd' },
+    { id: 'gold',   name: '골드 스타',  body: '#ffc94a', dark: '#b8810f', glow: '#ffe59a' },
+    { id: 'violet', name: '바이올렛',   body: '#a97bff', dark: '#6b45c4', glow: '#d3bcff' }
+  ];
+
+  var AI_NAMES = ['네온', '코코', '루나', '망고', '두부', '타이거', '보라', '스파키', '콩이', '제리'];
+  var AI_COLORS = [
+    { body: '#ff7a59', dark: '#a63f26', glow: '#ffb59a' },
+    { body: '#8b5cf6', dark: '#5533aa', glow: '#c9b6ff' },
+    { body: '#f472b6', dark: '#a63b74', glow: '#ffc2df' },
+    { body: '#22d3ee', dark: '#0b7f92', glow: '#a8f4ff' },
+    { body: '#facc15', dark: '#a6800a', glow: '#fff0a8' },
+    { body: '#4ade80', dark: '#1f8b4c', glow: '#b4ffcf' },
+    { body: '#fb7185', dark: '#a83a49', glow: '#ffc2c9' },
+    { body: '#60a5fa', dark: '#2e63ac', glow: '#bfdaff' }
+  ];
+  var FOOD_COLORS = ['#7cffb2', '#6ee7ff', '#ffd166', '#ff9ad5', '#c4b5fd', '#fca5a5', '#a7f3d0'];
+
+  var TAU = Math.PI * 2;
+  var nameQueue = [];
+
+  /* =========================================================
+     1. 유틸
+     ========================================================= */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function dist(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
+  function normAngle(a) {
+    while (a > Math.PI) a -= TAU;
+    while (a < -Math.PI) a += TAU;
+    return a;
+  }
+  function fmt(n) {
+    n = Math.floor(n);
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function withAlpha(hex, a) {
+    if (!hex || hex.charAt(0) !== '#') return String(hex);
+    var h = hex.slice(1);
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return String(hex);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+
+  /* =========================================================
+     2. 상태
+     ========================================================= */
+  var state = {
+    phase: 'menu',              // menu | playing | over
+    diff: DIFF.normal,
+    skin: SKINS[0],
+    snakes: [],
+    food: [],
+    ripples: [],
+    particles: [],
+    player: null,
+    time: 0,
+    camX: CONFIG.worldW / 2,
+    camY: CONFIG.worldH / 2,
+    zoom: 1,
+    paused: false,
+    edgeWarn: 0,
+    combo: 0,
+    comboTimer: 0,
+    hudTimer: 0,
+    deathCause: '',
+    finalRank: 1,
+    finalTotal: 7,
+    best: 0,
+    input: { angle: -Math.PI / 2, active: false, boost: false }
+  };
+
+  /* =========================================================
+     3. DOM
+     ========================================================= */
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var elMenu = document.getElementById('menu');
+  var elHud = document.getElementById('hud');
+  var elOver = document.getElementById('over');
+  var elScore = document.getElementById('scoreVal');
+  var elLen = document.getElementById('lenVal');
+  var elRank = document.getElementById('rankBadge');
+  var elRows = document.getElementById('boardRows');
+  var elMini = document.getElementById('minimap');
+  var elEdge = document.getElementById('edgeWarn');
+  var elBoostBtn = document.getElementById('boostBtn');
+  var elHudSound = document.getElementById('hudSoundBtn');
+  var elMenuSound = document.getElementById('menuSoundBtn');
+  var elJoyBase = document.getElementById('joyBase');
+  var elJoyKnob = document.getElementById('joyKnob');
+  var elPause = document.getElementById('pauseNote');
+  var elSkinList = document.getElementById('skinList');
+  var elSkinName = document.getElementById('skinName');
+  var elMenuBest = document.getElementById('menuBest');
+  var elStart = document.getElementById('startBtn');
+  var elRestart = document.getElementById('restartBtn');
+  var elHome = document.getElementById('homeBtn');
+  var elOverReason = document.getElementById('overReason');
+  var elOverScore = document.getElementById('overScore');
+  var elOverLen = document.getElementById('overLen');
+  var elOverRank = document.getElementById('overRank');
+  var elOverBest = document.getElementById('overBest');
+  var elNewRecord = document.getElementById('newRecord');
+  var diffBtns = document.querySelectorAll('.diff');
+
+  var vw = window.innerWidth || 800;
+  var vh = window.innerHeight || 600;
+  var dpr = 1;
+
+  /* =========================================================
+     4. 사운드 (Web Audio API)
+     ========================================================= */
+  var Sound = {
+    on: true,
+    ctx: null,
+    lastBoost: 0,
+    ensure: function () {
+      if (!this.on) return null;
+      if (!this.ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { this.ctx = new AC(); } catch (e) { return null; }
+      }
+      if (this.ctx.state === 'suspended') {
+        try { this.ctx.resume(); } catch (e) { /* 무시 */ }
+      }
+      return this.ctx;
+    },
+    tone: function (freq, dur, type, vol, slideTo, delay) {
+      var ac = this.ensure();
+      if (!ac) return;
+      try {
+        var t0 = ac.currentTime + (delay || 0);
+        var osc = ac.createOscillator();
+        var gain = ac.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.06), t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      } catch (e) { /* 오디오 미지원 환경 무시 */ }
+    },
+    eat: function (combo) {
+      var c = Math.min(8, combo || 0);
+      this.tone(520 + c * 38, 0.09, 'triangle', 0.05, 760 + c * 30);
+    },
+    big: function () {
+      this.tone(430, 0.16, 'square', 0.045, 900);
+      this.tone(720, 0.22, 'sine', 0.04, 1240, 0.05);
+    },
+    pop: function () { this.tone(280, 0.13, 'sawtooth', 0.028, 150); },
+    die: function () {
+      this.tone(340, 0.45, 'sawtooth', 0.07, 70);
+      this.tone(190, 0.6, 'square', 0.045, 52, 0.05);
+    },
+    start: function () {
+      this.tone(520, 0.1, 'sine', 0.05, 540);
+      this.tone(780, 0.16, 'sine', 0.05, 800, 0.09);
+    },
+    boost: function () {
+      var now = (window.performance && performance.now ? performance.now() : Date.now());
+      if (now - this.lastBoost < 260) return;
+      this.lastBoost = now;
+      this.tone(120, 0.09, 'sawtooth', 0.016, 210);
+    },
+    ui: function () { this.tone(660, 0.06, 'sine', 0.035); }
+  };
+
+  function updateSoundButtons() {
+    var icon = Sound.on ? '🔊' : '🔇';
+    if (elHudSound) elHudSound.textContent = icon;
+    if (elMenuSound) elMenuSound.textContent = icon;
+  }
+
+  function toggleSound() {
+    Sound.on = !Sound.on;
+    updateSoundButtons();
+    if (Sound.on) {
+      Sound.ensure();
+      Sound.ui();
+    }
+  }
+
+  /* =========================================================
+     5. 뱀 생성 / 리셋
+     ========================================================= */
+  function makeSegments(x, y, angle, n) {
+    var segs = [];
+    var sp = CONFIG.segSpacing;
+    for (var i = 0; i < n; i++) {
+      segs.push({ x: x - Math.cos(angle) * sp * i, y: y - Math.sin(angle) * sp * i });
+    }
+    return segs;
+  }
+
+  function createSnake(opts) {
+    var s = {
+      isPlayer: !!opts.isPlayer,
+      name: opts.name || 'AI',
+      color: opts.color,
+      dark: opts.dark,
+      glow: opts.glow,
+      segs: makeSegments(opts.x, opts.y, opts.angle, opts.segments || CONFIG.baseSegments),
+      angle: opts.angle,
+      targetAngle: opts.angle,
+      r: CONFIG.headRadius,
+      score: 0,
+      grow: 0,
+      alive: true,
+      boosting: false,
+      boostFx: 0,
+      boostTimer: 0,
+      speedMul: opts.speedMul || 1,
+      turnMul: opts.turnMul || 1,
+      aggro: opts.aggro || 0,
+      boostChance: opts.boostChance || 0,
+      aiTimer: 0,
+      mode: 'food',
+      modeTimer: 0,
+      wanderAngle: rand(0, TAU),
+      tongue: 0,
+      blink: 0,
+      respawnAt: 0
+    };
+    return s;
+  }
+
+  function shuffleNames() {
+    var arr = AI_NAMES.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
+    }
+    return arr;
+  }
+
+  function randomSpawnPoint(minDistFromPlayer) {
+    var W = CONFIG.worldW, H = CONFIG.worldH;
+    var px = state.player && state.player.alive ? state.player.segs[0].x : W / 2;
+    var py = state.player && state.player.alive ? state.player.segs[0].y : H / 2;
+    var best = null, bestD = -1;
+    for (var i = 0; i < 30; i++) {
+      var x = rand(340, W - 340);
+      var y = rand(340, H - 340);
+      var d = dist(x, y, px, py);
+      if (d >= minDistFromPlayer) return { x: x, y: y };
+      if (d > bestD) { bestD = d; best = { x: x, y: y }; }
+    }
+    return best || { x: W / 2, y: H / 2 };
+  }
+
+  function spawnRival(index) {
+    var pt = randomSpawnPoint(700);
+    var col = AI_COLORS[index % AI_COLORS.length];
+    var nm = nameQueue.length ? nameQueue[index % nameQueue.length] : AI_NAMES[index % AI_NAMES.length];
+    var s = createSnake({
+      isPlayer: false,
+      name: nm,
+      color: col.body,
+      dark: col.dark,
+      glow: col.glow,
+      x: pt.x,
+      y: pt.y,
+      angle: rand(0, TAU),
+      segments: CONFIG.baseSegments,
+      speedMul: state.diff.aiSpeed,
+      turnMul: state.diff.aiTurn,
+      aggro: state.diff.aiAggro,
+      boostChance: state.diff.aiBoostChance
+    });
+    s.modeTimer = rand(1, 4);
+    state.snakes.push(s);
+    return s;
+  }
+
+  function respawnRival(s) {
+    var pt = randomSpawnPoint(760);
+    s.segs = makeSegments(pt.x, pt.y, rand(0, TAU), CONFIG.baseSegments);
+    s.angle = rand(0, TAU);
+    s.targetAngle = s.angle;
+    s.score = 0;
+    s.grow = 0;
+    s.r = CONFIG.headRadius;
+    s.alive = true;
+    s.boosting = false;
+    s.boostTimer = 0;
+    s.mode = 'food';
+    s.modeTimer = rand(1, 3);
+    s.wanderAngle = rand(0, TAU);
+    s.respawnAt = 0;
+    s.speedMul = state.diff.aiSpeed;
+    s.turnMul = state.diff.aiTurn;
+    s.aggro = state.diff.aiAggro;
+    s.boostChance = state.diff.aiBoostChance;
+  }
+
+  /* =========================================================
+     6. 먹이
+     ========================================================= */
+  function makeRandomFood() {
+    var big = Math.random() < 0.08;
+    return {
+      x: rand(40, CONFIG.worldW - 40),
+      y: rand(40, CONFIG.worldH - 40),
+      r: big ? 9.5 : 6.5,
+      value: big ? 2.4 : 0.85,
+      color: pick(FOOD_COLORS),
+      big: big,
+      drop: false,
+      phase: rand(0, TAU)
+    };
+  }
+
+  function addFood(f) {
+    if (state.food.length > 620) {
+      for (var i = 0; i < state.food.length; i++) {
+        if (state.food[i].drop) { state.food.splice(i, 1); break; }
+      }
+    }
+    state.food.push(f);
+  }
+
+  function targetFoodCount() {
+    return Math.round(CONFIG.foodTarget * (state.diff.foodScale || 1));
+  }
+
+  function topUpFood() {
+    var target = targetFoodCount();
+    var normal = 0;
+    for (var i = 0; i < state.food.length; i++) if (!state.food[i].drop) normal++;
+    var guard = 0;
+    while (normal < target && guard < 400) {
+      addFood(makeRandomFood());
+      normal++;
+      guard++;
+    }
+  }
+
+  function dropMassFood(s) {
+    var step = Math.max(2, Math.floor(s.segs.length / 24));
+    var count = 0;
+    for (var i = 0; i < s.segs.length; i += step) {
+      if (count >= 40) break;
+      var p = s.segs[i];
+      addFood({
+        x: p.x + rand(-7, 7),
+        y: p.y + rand(-7, 7),
+        r: 9,
+        value: 2.2,
+        color: s.glow || s.color,
+        big: true,
+        drop: true,
+        phase: rand(0, TAU)
+      });
+      count++;
+    }
+  }
+
+  /* =========================================================
+     7. 성장 / 사망
+     ========================================================= */
+  function growSnake(s, amount) {
+    if (amount <= 0) return;
+    s.grow += amount;
+    var guard = 0;
+    while (s.grow >= 1 && guard < 200) {
+      s.grow -= 1;
+      var tail = s.segs[s.segs.length - 1];
+      s.segs.push({ x: tail.x, y: tail.y });
+      guard++;
+    }
+  }
+
+  function addScore(s, v) {
+    s.score += v;
+  }
+
+  function spawnParticles(x, y, color, n) {
+    for (var i = 0; i < n; i++) {
+      var a = rand(0, TAU);
+      var sp = rand(40, 220);
+      state.particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: rand(2, 5),
+        color: color,
+        life: rand(0.4, 0.9),
+        t: 0
+      });
+    }
+  }
+
+  function addRipple(x, y, color, radius) {
+    state.ripples.push({ x: x, y: y, color: color, r: radius || 6, max: rand(26, 40), t: 0, life: 0.42 });
+  }
+
+  function killSnake(s, cause) {
+    if (!s.alive) return;
+    s.alive = false;
+    dropMassFood(s);
+    spawnParticles(s.segs[0].x, s.segs[0].y, s.color, 18);
+    if (s.isPlayer) {
+      state.deathCause = cause;
+      state.phase = 'over';
+      Sound.die();
+      showGameOver();
+    } else {
+      Sound.pop();
+      Sound.big();
+      s.respawnAt = state.time + rand(2.0, 3.4);
+    }
+  }
+
+  /* =========================================================
+     8. 이동 / 물리
+     ========================================================= */
+  function updateSnake(s, dt) {
+    var segs = s.segs;
+
+    // --- 부스트: 길이를 태워 속도를 낸다 ---
+    var boosting = s.boosting && segs.length > CONFIG.minSegments;
+    if (boosting) {
+      s.grow -= CONFIG.boostDrain * dt;
+      var guard = 0;
+      while (s.grow < 0 && segs.length > CONFIG.minSegments && guard < 60) {
+        segs.pop();
+        s.grow += 1;
+        guard++;
+      }
+      if (segs.length <= CONFIG.minSegments) s.grow = Math.max(0, s.grow);
+      s.score = Math.max(0, s.score - 4 * dt);
+      s.boostFx = 1;
+    } else {
+      s.boostFx = Math.max(0, (s.boostFx || 0) - dt * 3);
+    }
+    s.boosting = boosting;
+
+    // --- 회전 ---
+    var turn = (boosting ? CONFIG.boostTurnRate : CONFIG.turnRate) * (s.turnMul || 1);
+    var dA = normAngle(s.targetAngle - s.angle);
+    var maxTurn = turn * dt;
+    if (dA > maxTurn) dA = maxTurn;
+    if (dA < -maxTurn) dA = -maxTurn;
+    s.angle = normAngle(s.angle + dA);
+
+    // --- 머리 이동 ---
+    var speed = CONFIG.baseSpeed * (s.speedMul || 1) * (boosting ? CONFIG.boostMul : 1);
+    var head = segs[0];
+    head.x += Math.cos(s.angle) * speed * dt;
+    head.y += Math.sin(s.angle) * speed * dt;
+
+    // --- 몸통 추적 ---
+    var sp = CONFIG.segSpacing;
+    for (var i = 1; i < segs.length; i++) {
+      var p = segs[i - 1];
+      var c = segs[i];
+      var dx = p.x - c.x;
+      var dy = p.y - c.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d > sp) {
+        var k = (d - sp) / d;
+        c.x += dx * k;
+        c.y += dy * k;
+      }
+    }
+
+    // --- 굵기 (길수록 살짝 두꺼워짐) ---
+    s.r = CONFIG.headRadius + Math.min(7, segs.length * 0.03);
+
+    // --- 혀 / 깜빡임 ---
+    s.tongue = Math.max(0, (s.tongue || 0) - dt);
+    if (Math.random() < dt * 0.6) s.tongue = 0.32;
+    s.blink = Math.max(0, (s.blink || 0) - dt);
+    if (Math.random() < dt * 0.22) s.blink = 0.12;
+
+    // --- 경계 ---
+    if (head.x < s.r || head.x > CONFIG.worldW - s.r || head.y < s.r || head.y > CONFIG.worldH - s.r) {
+      killSnake(s, 'wall');
+    }
+  }
+
+  function updatePlayerInput(dt) {
+    var p = state.player;
+    if (!p || !p.alive) return;
+    if (state.input.active) p.targetAngle = state.input.angle;
+    var wantBoost = !!state.input.boost;
+    p.boosting = wantBoost && p.segs.length > CONFIG.minSegments && (p.grow > 0.2 || p.segs.length > CONFIG.minSegments + 1);
+    if (p.boosting) Sound.boost();
+  }
+
+  /* =========================================================
+     9. AI 두뇌
+     ========================================================= */
+  function aiThink(s, dt) {
+    s.boostTimer = Math.max(0, (s.boostTimer || 0) - dt);
+    s.modeTimer = (s.modeTimer || 0) - dt;
+    s.aiTimer = (s.aiTimer || 0) - dt;
+
+    if (s.modeTimer <= 0) {
+      s.mode = Math.random() < s.aggro ? 'hunt' : 'food';
+      s.modeTimer = rand(2.5, 6.0);
+    }
+    if (s.boostTimer > 0) s.boosting = true;
+    else s.boosting = false;
+
+    if (s.aiTimer > 0) return;
+    s.aiTimer = rand(0.08, 0.15);
+
+    var W = CONFIG.worldW, H = CONFIG.worldH;
+    var head = s.segs[0];
+    var vx = 0, vy = 0;
+
+    // (1) 벽 회피
+    var margin = 340;
+    if (head.x < margin) vx += ((margin - head.x) / margin) * 2.8;
+    if (head.x > W - margin) vx -= ((head.x - (W - margin)) / margin) * 2.8;
+    if (head.y < margin) vy += ((margin - head.y) / margin) * 2.8;
+    if (head.y > H - margin) vy -= ((head.y - (H - margin)) / margin) * 2.8;
+
+    // (2) 사냥 / 먹이
+    var p = state.player;
+    var hunting = false;
+    if (s.mode === 'hunt') {
+      // 1순위 사냥감: 플레이어. 단, 더 가까운 약한 라이벌이 있으면 그것을 노린다.
+      var prey = null, preyD = 1e18;
+      if (p && p.alive) {
+        var ph = p.segs[0];
+        var dp = dist(head.x, head.y, ph.x, ph.y);
+        if (dp < 1150) { prey = p; preyD = dp; }
+      }
+      for (var pi = 0; pi < state.snakes.length; pi++) {
+        var po = state.snakes[pi];
+        if (po === s || po.isPlayer || !po.alive) continue;
+        var pod = dist(head.x, head.y, po.segs[0].x, po.segs[0].y);
+        if (pod < 780 && pod < preyD * 0.85) { prey = po; preyD = pod; }
+      }
+      if (prey) {
+        hunting = true;
+        var pHead = prey.segs[0];
+        var lead = Math.min(170, preyD * 0.35);
+        var tx = pHead.x + Math.cos(prey.angle) * lead;
+        var ty = pHead.y + Math.sin(prey.angle) * lead;
+        var ang = Math.atan2(ty - head.y, tx - head.x);
+        vx += Math.cos(ang) * 2.1;
+        vy += Math.sin(ang) * 2.1;
+        if (preyD < 540 && s.segs.length > 16 && s.grow > 1.4 && Math.random() < s.boostChance * 0.55) {
+          s.boostTimer = rand(0.4, 0.85);
+        }
+      }
+    }
+
+    if (!hunting) {
+      var best = null, bestScore = 0;
+      for (var i = 0; i < state.food.length; i += 2) {
+        var f = state.food[i];
+        var fdx = f.x - head.x, fdy = f.y - head.y;
+        var d2 = fdx * fdx + fdy * fdy;
+        if (d2 > 810000) continue; // 900px
+        var sc = (f.value * (f.big ? 2.2 : 1)) / (Math.sqrt(d2) + 70);
+        if (sc > bestScore) { bestScore = sc; best = f; }
+      }
+      if (best) {
+        var fang = Math.atan2(best.y - head.y, best.x - head.x);
+        vx += Math.cos(fang) * 1.7;
+        vy += Math.sin(fang) * 1.7;
+      } else {
+        vx += Math.cos(s.wanderAngle) * 1.2;
+        vy += Math.sin(s.wanderAngle) * 1.2;
+      }
+    }
+
+    // (3) 다른 뱀 몸통 회피
+    var RR = 130;
+    for (var si = 0; si < state.snakes.length; si++) {
+      var o = state.snakes[si];
+      if (o === s || !o.alive) continue;
+      var osegs = o.segs;
+      for (var j = 2; j < osegs.length; j += 2) {
+        var sg = osegs[j];
+        var odx = sg.x - head.x, ody = sg.y - head.y;
+        var od2 = odx * odx + ody * ody;
+        if (od2 < RR * RR) {
+          var od = Math.sqrt(od2) || 1;
+          var ahead = Math.cos(s.angle) * odx + Math.sin(s.angle) * ody;
+          if (ahead > -30) {
+            var w = (1 - od / RR) * 2.2;
+            vx -= (odx / od) * w;
+            vy -= (ody / od) * w;
+          }
+        }
+      }
+    }
+
+    // (4) 방향 확정
+    if (Math.abs(vx) + Math.abs(vy) < 0.06) {
+      vx += Math.cos(s.wanderAngle);
+      vy += Math.sin(s.wanderAngle);
+    }
+    s.targetAngle = Math.atan2(vy, vx);
+    s.wanderAngle = normAngle(s.wanderAngle + rand(-0.45, 0.45));
+  }
+
+  /* =========================================================
+     10. 충돌 / 먹이 섭취
+     ========================================================= */
+  function checkCollisions() {
+    var list = state.snakes;
+    for (var a = 0; a < list.length; a++) {
+      var A = list[a];
+      if (!A.alive) continue;
+      var head = A.segs[0];
+      for (var b = 0; b < list.length; b++) {
+        if (a === b) continue;
+        var B = list[b];
+        if (!B.alive) continue;
+        var rr = (A.r + B.r) * 0.86;
+        var rr2 = rr * rr;
+        var segsB = B.segs;
+        for (var i = 0; i < segsB.length; i++) {
+          var dx = head.x - segsB[i].x;
+          var dy = head.y - segsB[i].y;
+          if (dx * dx + dy * dy < rr2) {
+            killSnake(A, 'body');
+            break;
+          }
+        }
+        if (!A.alive) break;
+      }
+      if (state.phase === 'over') return;
+    }
+  }
+
+  function eatFood(s) {
+    if (!s.alive) return;
+    var head = s.segs[0];
+    var reach = s.r + 8;
+    var count = state.food.length;
+    for (var i = count - 1; i >= 0; i--) {
+      var f = state.food[i];
+      var dx = f.x - head.x, dy = f.y - head.y;
+      var R = reach + f.r;
+      if (dx * dx + dy * dy < R * R) {
+        state.food.splice(i, 1);
+        // AI는 성장 속도를 60%로 낮춰 플레이어가 순위표에서 따라잡을 수 있게 한다
+        var gain = f.value * (s.isPlayer ? 1 : 0.6);
+        growSnake(s, gain);
+        addScore(s, gain * 10 * (f.big ? 1.6 : 1));
+        if (s.isPlayer) {
+          state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
+          state.comboTimer = 1.1;
+          addRipple(f.x, f.y, f.color, f.r);
+          if (f.big) Sound.big(); else Sound.eat(state.combo);
+        }
+        if (!f.drop) addFood(makeRandomFood());
+      }
+    }
+  }
+
+  /* =========================================================
+     11. 카메라 / HUD
+     ========================================================= */
+  function updateCamera(dt) {
+    var p = state.player;
+    if (!p || !p.alive) return;
+    var h = p.segs[0];
+    var lead = 70;
+    var tx = h.x + Math.cos(p.angle) * lead;
+    var ty = h.y + Math.sin(p.angle) * lead;
+    var k = 1 - Math.pow(0.0018, dt);
+    state.camX += (tx - state.camX) * k;
+    state.camY += (ty - state.camY) * k;
+
+    var halfW = vw / (2 * state.zoom);
+    var halfH = vh / (2 * state.zoom);
+    var W = CONFIG.worldW, H = CONFIG.worldH;
+    if (halfW * 2 < W) state.camX = clamp(state.camX, halfW, W - halfW);
+    else state.camX = W / 2;
+    if (halfH * 2 < H) state.camY = clamp(state.camY, halfH, H - halfH);
+    else state.camY = H / 2;
+
+    // 경계 경고
+    var dWall = Math.min(h.x, W - h.x, h.y, H - h.y);
+    state.edgeWarn = clamp(1 - dWall / CONFIG.edgeWarnDist, 0, 1);
+    if (elEdge) elEdge.classList.toggle('on', dWall < 150);
+  }
+
+  function sortedSnakes() {
+    var list = [];
+    for (var i = 0; i < state.snakes.length; i++) {
+      if (state.snakes[i].alive) list.push(state.snakes[i]);
+    }
+    list.sort(function (a, b) { return b.score - a.score; });
+    return list;
+  }
+
+  function updateHud(dt) {
+    state.hudTimer -= dt;
+    if (state.hudTimer > 0) return;
+    state.hudTimer = 0.11;
+
+    var p = state.player;
+    if (!p) return;
+    if (elScore) elScore.textContent = fmt(p.score);
+    if (elLen) elLen.textContent = String(p.segs.length);
+
+    var sorted = sortedSnakes();
+    var rank = 1;
+    for (var i = 0; i < sorted.length; i++) if (sorted[i].isPlayer) rank = i + 1;
+    if (elRank) elRank.textContent = rank + '위 / ' + Math.max(1, sorted.length);
+
+    var html = '';
+    for (var k = 0; k < Math.min(5, sorted.length); k++) {
+      var s = sorted[k];
+      html += '<div class="brow' + (s.isPlayer ? ' me' : '') + '">' +
+        '<span class="r">' + (k + 1) + '</span>' +
+        '<span class="dot" style="background:' + s.color + '"></span>' +
+        '<span class="n">' + s.name + '</span>' +
+        '<span class="s">' + fmt(s.score) + '</span></div>';
+    }
+    if (elRows) elRows.innerHTML = html;
+
+    drawMinimap();
+  }
+
+  function drawMinimap() {
+    if (!elMini) return;
+    var W = 148, H = 100;
+    if (elMini.width !== Math.round(W * dpr) || elMini.height !== Math.round(H * dpr)) {
+      elMini.width = Math.round(W * dpr);
+      elMini.height = Math.round(H * dpr);
+    }
+    var g = elMini.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+
+    g.fillStyle = 'rgba(6,12,22,.72)';
+    g.strokeStyle = 'rgba(70,245,207,.28)';
+    g.lineWidth = 1;
+    g.beginPath();
+    if (g.roundRect) { g.roundRect(0.5, 0.5, W - 1, H - 1, 10); }
+    else { g.rect(0.5, 0.5, W - 1, H - 1); }
+    g.fill();
+    g.stroke();
+
+    var sx = (W - 8) / CONFIG.worldW;
+    var sy = (H - 8) / CONFIG.worldH;
+
+    // 큰 먹이만 점으로
+    g.fillStyle = 'rgba(255,209,102,.55)';
+    for (var i = 0; i < state.food.length; i++) {
+      var f = state.food[i];
+      if (!f.big) continue;
+      g.fillRect(4 + f.x * sx - 1, 4 + f.y * sy - 1, 2, 2);
+    }
+
+    // 뱀들
+    for (var j = 0; j < state.snakes.length; j++) {
+      var s = state.snakes[j];
+      if (!s.alive) continue;
+      var h = s.segs[0];
+      g.beginPath();
+      g.arc(4 + h.x * sx, 4 + h.y * sy, s.isPlayer ? 3.4 : 2.1, 0, TAU);
+      g.fillStyle = s.isPlayer ? '#ffffff' : s.color;
+      g.fill();
+      if (s.isPlayer) {
+        g.beginPath();
+        g.arc(4 + h.x * sx, 4 + h.y * sy, 5.6, 0, TAU);
+        g.strokeStyle = 'rgba(70,245,207,.8)';
+        g.lineWidth = 1;
+        g.stroke();
+      }
+    }
+
+    // 내 시야
+    var vwW = vw / state.zoom, vwH = vh / state.zoom;
+    g.strokeStyle = 'rgba(255,255,255,.20)';
+    g.lineWidth = 1;
+    g.strokeRect(
+      4 + (state.camX - vwW / 2) * sx,
+      4 + (state.camY - vwH / 2) * sy,
+      vwW * sx,
+      vwH * sy
+    );
+  }
+
+  /* =========================================================
+     12. 그리기
+     ========================================================= */
+  function resize() {
+    vw = window.innerWidth || 800;
+    vh = window.innerHeight || 600;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    canvas.style.width = vw + 'px';
+    canvas.style.height = vh + 'px';
+    state.zoom = clamp(Math.min(vw, vh) / 620, 0.55, 1.15);
+  }
+
+  function drawGrid(g) {
+    var halfW = vw / (2 * state.zoom), halfH = vh / (2 * state.zoom);
+    var L = state.camX - halfW, R = state.camX + halfW;
+    var T = state.camY - halfH, B = state.camY + halfH;
+    var gsize = 80;
+
+    // 배경 그라데이션
+    g.fillStyle = '#050810';
+    g.fillRect(L, T, R - L, B - T);
+
+    g.strokeStyle = 'rgba(90,240,220,.055)';
+    g.lineWidth = 1;
+    g.beginPath();
+    var x0 = Math.floor(L / gsize) * gsize;
+    for (var x = x0; x <= R; x += gsize) {
+      g.moveTo(x, T);
+      g.lineTo(x, B);
+    }
+    var y0 = Math.floor(T / gsize) * gsize;
+    for (var y = y0; y <= B; y += gsize) {
+      g.moveTo(L, y);
+      g.lineTo(R, y);
+    }
+    g.stroke();
+
+    // 교차점 점
+    g.fillStyle = 'rgba(90,240,220,.10)';
+    for (var px = x0; px <= R; px += gsize) {
+      for (var py = y0; py <= B; py += gsize) {
+        g.fillRect(px - 1, py - 1, 2, 2);
+      }
+    }
+  }
+
+  function drawWalls(g) {
+    var W = CONFIG.worldW, H = CONFIG.worldH;
+    g.save();
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(70,245,207,.20)';
+    g.strokeRect(0, 0, W, H);
+    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(110,255,235,.55)';
+    g.strokeRect(0, 0, W, H);
+
+    // 경계 위험 표시
+    var danger = state.edgeWarn || 0;
+    if (danger > 0.02) {
+      g.lineWidth = 6;
+      g.strokeStyle = 'rgba(255,90,114,' + (0.20 + 0.55 * danger) + ')';
+      g.strokeRect(3, 3, W - 6, H - 6);
+    }
+    g.restore();
+  }
+
+  function drawFood(g) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < state.food.length; i++) {
+      var f = state.food[i];
+      var pulse = 1 + Math.sin(state.time * 3 + f.phase) * (f.big ? 0.14 : 0.07);
+      var r = f.r * pulse;
+      g.beginPath();
+      g.arc(f.x, f.y, r * 2.6, 0, TAU);
+      g.fillStyle = withAlpha(f.color, f.big ? 0.16 : 0.09);
+      g.fill();
+      g.beginPath();
+      g.arc(f.x, f.y, r, 0, TAU);
+      g.fillStyle = withAlpha(f.color, f.big ? 0.95 : 0.85);
+      g.fill();
+      g.beginPath();
+      g.arc(f.x - r * 0.28, f.y - r * 0.28, r * 0.34, 0, TAU);
+      g.fillStyle = 'rgba(255,255,255,.75)';
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function tracePath(g, segs, step) {
+    g.beginPath();
+    g.moveTo(segs[0].x, segs[0].y);
+    var st = step || 1;
+    for (var i = st; i < segs.length; i += st) g.lineTo(segs[i].x, segs[i].y);
+    var last = segs[segs.length - 1];
+    g.lineTo(last.x, last.y);
+  }
+
+  function drawSnake(g, s) {
+    var segs = s.segs;
+    if (segs.length < 2) return;
+    var step = segs.length > 90 ? 2 : 1;
+
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    // 외곽 헤일로
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = withAlpha(s.color, 0.13 + 0.12 * (s.boostFx || 0));
+    g.lineWidth = s.r * (2.9 + 0.5 * (s.boostFx || 0));
+    tracePath(g, segs, step);
+    g.stroke();
+    g.restore();
+
+    // 외곽선
+    g.strokeStyle = withAlpha(s.dark, 0.95);
+    g.lineWidth = s.r * 2.24;
+    tracePath(g, segs, step);
+    g.stroke();
+
+    // 몸통
+    g.strokeStyle = s.color;
+    g.lineWidth = s.r * 2;
+    tracePath(g, segs, step);
+    g.stroke();
+
+    // 몸통 무늬 점
+    g.fillStyle = withAlpha(s.dark, 0.42);
+    for (var i = 3; i < segs.length; i += 3) {
+      g.beginPath();
+      g.arc(segs[i].x, segs[i].y, s.r * 0.42, 0, TAU);
+      g.fill();
+    }
+
+    // 부스트 잔상
+    if (s.boostFx > 0.05) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = withAlpha('#ffffff', 0.10 * s.boostFx);
+      g.lineWidth = s.r * 2.6;
+      tracePath(g, segs, step);
+      g.stroke();
+      g.restore();
+    }
+
+    drawHead(g, s);
+
+    if (!s.isPlayer) {
+      g.font = '700 13px ' + '-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      g.fillStyle = 'rgba(255,255,255,.42)';
+      g.fillText(s.name, segs[0].x, segs[0].y - s.r - 12);
+    }
+  }
+
+  function drawHead(g, s) {
+    var h = s.segs[0];
+    var a = s.angle;
+    var r = s.r;
+
+    // 머리
+    g.beginPath();
+    g.arc(h.x, h.y, r * 1.16, 0, TAU);
+    g.fillStyle = s.color;
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = withAlpha(s.dark, 0.9);
+    g.stroke();
+
+    // 얼굴 하이라이트
+    g.beginPath();
+    g.arc(h.x - Math.cos(a) * r * 0.18, h.y - Math.sin(a) * r * 0.18, r * 0.62, 0, TAU);
+    g.fillStyle = withAlpha(s.glow || '#ffffff', 0.22);
+    g.fill();
+
+    // 눈
+    var eyeD = r * 0.60;
+    var eyeR = r * 0.40;
+    for (var si = -1; si <= 1; si += 2) {
+      var ang = a + si * 0.66;
+      var ex = h.x + Math.cos(ang) * eyeD;
+      var ey = h.y + Math.sin(ang) * eyeD;
+
+      g.beginPath();
+      if (s.blink > 0) {
+        g.ellipse(ex, ey, eyeR * 1.15, eyeR * 0.20, 0, 0, TAU);
+      } else {
+        g.arc(ex, ey, eyeR, 0, TAU);
+      }
+      g.fillStyle = '#ffffff';
+      g.fill();
+
+      if (s.blink <= 0) {
+        g.beginPath();
+        g.arc(ex + Math.cos(a) * eyeR * 0.42, ey + Math.sin(a) * eyeR * 0.42, eyeR * 0.52, 0, TAU);
+        g.fillStyle = '#0c1520';
+        g.fill();
+        g.beginPath();
+        g.arc(ex + Math.cos(a) * eyeR * 0.62 - 1, ey + Math.sin(a) * eyeR * 0.62 - 1.4, eyeR * 0.17, 0, TAU);
+        g.fillStyle = 'rgba(255,255,255,.9)';
+        g.fill();
+      }
+    }
+
+    // 혀
+    if (s.tongue > 0) {
+      var tx = h.x + Math.cos(a) * r * 1.2;
+      var ty = h.y + Math.sin(a) * r * 1.2;
+      var tipX = h.x + Math.cos(a) * r * 1.85;
+      var tipY = h.y + Math.sin(a) * r * 1.85;
+      g.strokeStyle = '#ff5a72';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(tx, ty);
+      g.lineTo(tipX, tipY);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(tipX, tipY);
+      g.lineTo(tipX + Math.cos(a - 0.5) * 6, tipY + Math.sin(a - 0.5) * 6);
+      g.moveTo(tipX, tipY);
+      g.lineTo(tipX + Math.cos(a + 0.5) * 6, tipY + Math.sin(a + 0.5) * 6);
+      g.stroke();
+    }
+  }
+
+  function drawRipples(g) {
+    for (var i = 0; i < state.ripples.length; i++) {
+      var r = state.ripples[i];
+      var t = r.t / r.life;
+      g.beginPath();
+      g.arc(r.x, r.y, r.r + (r.max - r.r) * t, 0, TAU);
+      g.strokeStyle = withAlpha(r.color, (1 - t) * 0.6);
+      g.lineWidth = 2;
+      g.stroke();
+    }
+  }
+
+  function drawParticles(g) {
+    for (var i = 0; i < state.particles.length; i++) {
+      var p = state.particles[i];
+      var t = p.t / p.life;
+      g.beginPath();
+      g.arc(p.x, p.y, p.r * (1 - t * 0.6), 0, TAU);
+      g.fillStyle = withAlpha(p.color, (1 - t) * 0.85);
+      g.fill();
+    }
+  }
+
+  function drawVignette(g) {
+    if (state.phase !== 'playing') return;
+    var w = state.edgeWarn || 0;
+    if (w > 0.02) {
+      var grad = g.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.22, vw / 2, vh / 2, Math.max(vw, vh) * 0.72);
+      grad.addColorStop(0, 'rgba(255,60,90,0)');
+      grad.addColorStop(1, 'rgba(255,60,90,' + (0.45 * w) + ')');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, vw, vh);
+    }
+  }
+
+  function render() {
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.fillStyle = '#05070f';
+    ctx.fillRect(0, 0, vw, vh);
+
+    ctx.save();
+    ctx.translate(vw / 2, vh / 2);
+    ctx.scale(state.zoom, state.zoom);
+    ctx.translate(-state.camX, -state.camY);
+
+    drawGrid(ctx);
+    drawWalls(ctx);
+    drawFood(ctx);
+    drawRipples(ctx);
+    drawParticles(ctx);
+
+    // 내 뱀을 맨 위에
+    var p = state.player;
+    for (var i = 0; i < state.snakes.length; i++) {
+      var s = state.snakes[i];
+      if (!s.alive || s === p) continue;
+      drawSnake(ctx, s);
+    }
+    if (p && p.alive) drawSnake(ctx, p);
+
+    ctx.restore();
+
+    drawVignette(ctx);
+  }
+
+  /* =========================================================
+     13. 게임 진행
+     ========================================================= */
+  function update(dt) {
+    state.time += dt;
+
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 0;
+    }
+
+    updatePlayerInput(dt);
+
+    for (var i = 0; i < state.snakes.length; i++) {
+      var s = state.snakes[i];
+      if (!s.alive) continue;
+      if (!s.isPlayer) aiThink(s, dt);
+      updateSnake(s, dt);
+      if (state.phase !== 'playing') return;
+    }
+
+    for (var j = 0; j < state.snakes.length; j++) {
+      if (state.snakes[j].alive) eatFood(state.snakes[j]);
+    }
+
+    checkCollisions();
+    if (state.phase !== 'playing') return;
+
+    // 파티클 / 물결
+    var k;
+    for (k = state.particles.length - 1; k >= 0; k--) {
+      var pt = state.particles[k];
+      pt.t += dt;
+      if (pt.t >= pt.life) { state.particles.splice(k, 1); continue; }
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.96;
+      pt.vy *= 0.96;
+    }
+    for (k = state.ripples.length - 1; k >= 0; k--) {
+      var rp = state.ripples[k];
+      rp.t += dt;
+      if (rp.t >= rp.life) state.ripples.splice(k, 1);
+    }
+
+    // AI 리스폰
+    for (var m = 0; m < state.snakes.length; m++) {
+      var sl = state.snakes[m];
+      if (!sl.isPlayer && !sl.alive && state.time >= (sl.respawnAt || 0)) respawnRival(sl);
+    }
+
+    topUpFood();
+    updateCamera(dt);
+    updateHud(dt);
+  }
+
+  function startGame(diffKey, skinId) {
+    state.diff = DIFF[diffKey] || state.diff || DIFF.normal;
+    if (skinId) {
+      for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === skinId) state.skin = SKINS[i];
+    }
+    state.snakes = [];
+    state.food = [];
+    state.ripples = [];
+    state.particles = [];
+    state.time = 0;
+    state.paused = false;
+    state.edgeWarn = 0;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.hudTimer = 0;
+    state.phase = 'playing';
+    state.deathCause = '';
+    state.input.angle = -Math.PI / 2;
+    state.input.active = false;
+    state.input.boost = false;
+    if (elBoostBtn) elBoostBtn.classList.remove('on');
+
+    var cx = CONFIG.worldW / 2;
+    var cy = CONFIG.worldH / 2;
+    state.player = createSnake({
+      isPlayer: true,
+      name: '나',
+      color: state.skin.body,
+      dark: state.skin.dark,
+      glow: state.skin.glow,
+      x: cx,
+      y: cy,
+      angle: -Math.PI / 2,
+      segments: CONFIG.baseSegments
+    });
+    state.snakes.push(state.player);
+    state.camX = cx;
+    state.camY = cy;
+
+    nameQueue = shuffleNames();
+    for (var n = 0; n < CONFIG.aiCount; n++) spawnRival(n);
+    for (var f = 0; f < targetFoodCount(); f++) addFood(makeRandomFood());
+
+    if (elMenu) elMenu.classList.add('hidden');
+    if (elOver) elOver.classList.add('hidden');
+    if (elHud) elHud.classList.remove('hidden');
+    if (elPause) elPause.classList.add('hidden');
+    state.paused = false;
+    if (elScore) elScore.textContent = '0';
+    if (elLen) elLen.textContent = String(CONFIG.baseSegments);
+    if (elEdge) elEdge.classList.remove('on');
+
+    Sound.start();
+    updateHud(1);
+  }
+
+  function rankOfPlayer() {
+    var sorted = sortedSnakes();
+    var rank = sorted.length;
+    for (var i = 0; i < sorted.length; i++) if (sorted[i].isPlayer) rank = i + 1;
+    return { rank: rank, total: Math.max(sorted.length, 1) };
+  }
+
+  function loadBest() {
+    try {
+      var v = window.localStorage ? window.localStorage.getItem('snakewar.best') : null;
+      return parseInt(v || '0', 10) || 0;
+    } catch (e) { return 0; }
+  }
+  function saveBest(v) {
+    try { if (window.localStorage) window.localStorage.setItem('snakewar.best', String(v)); } catch (e) { /* 무시 */ }
+  }
+
+  function showGameOver() {
+    var p = state.player;
+    var r = rankOfPlayer();
+    state.finalRank = r.rank;
+    state.finalTotal = r.total;
+    var score = Math.floor(p.score);
+
+    if (score > state.best) {
+      state.best = score;
+      saveBest(score);
+      if (elNewRecord) elNewRecord.classList.add('on');
+    } else if (elNewRecord) {
+      elNewRecord.classList.remove('on');
+    }
+
+    if (elOverReason) {
+      elOverReason.textContent = state.deathCause === 'wall'
+        ? '맵 경계에 부딪혔어요!'
+        : '다른 뱀의 몸통에 부딪혔어요!';
+    }
+    if (elOverScore) elOverScore.textContent = fmt(score);
+    if (elOverLen) elOverLen.textContent = String(p.segs.length);
+    if (elOverRank) elOverRank.textContent = r.rank + '위';
+    if (elOverBest) elOverBest.textContent = fmt(state.best);
+    if (elMenuBest) elMenuBest.textContent = fmt(state.best);
+
+    if (elHud) elHud.classList.add('hidden');
+    if (elOver) elOver.classList.remove('hidden');
+    if (elPause) elPause.classList.add('hidden');
+    if (elJoyBase) elJoyBase.classList.remove('on');
+  }
+
+  function goHome() {
+    state.phase = 'menu';
+    state.paused = false;
+    if (elOver) elOver.classList.add('hidden');
+    if (elHud) elHud.classList.add('hidden');
+    if (elMenu) elMenu.classList.remove('hidden');
+    if (elMenuBest) elMenuBest.textContent = fmt(state.best);
+  }
+
+  /* =========================================================
+     14. 입력
+     ========================================================= */
+  function setBoost(v) {
+    if (state.phase !== 'playing') { state.input.boost = false; return; }
+    state.input.boost = !!v;
+    if (elBoostBtn) elBoostBtn.classList.toggle('on', !!v);
+  }
+
+  var lastTouch = 0;
+
+  function screenCenter() {
+    return { x: vw / 2, y: vh / 2 };
+  }
+
+  function angleFromScreen(px, py) {
+    var c = screenCenter();
+    var dx = px - c.x;
+    var dy = py - c.y;
+    if (dx * dx + dy * dy < 26 * 26) return null;
+    return Math.atan2(dy, dx);
+  }
+
+  function onMouseMove(e) {
+    if (state.phase !== 'playing') return;
+    if (Date.now() - lastTouch < 900) return;
+    var ang = angleFromScreen(e.clientX, e.clientY);
+    if (ang === null) return;
+    state.input.angle = ang;
+    state.input.active = true;
+  }
+
+  function onMouseDown(e) {
+    if (state.phase !== 'playing') return;
+    if (Date.now() - lastTouch < 900) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    setBoost(true);
+  }
+
+  function onMouseUp() { setBoost(false); }
+
+  var joy = { active: false, ax: 0, ay: 0 };
+
+  function showJoy(x, y) {
+    if (!elJoyBase) return;
+    elJoyBase.style.transform = 'translate(' + (x - 52) + 'px,' + (y - 52) + 'px)';
+    elJoyBase.classList.add('on');
+  }
+
+  function moveKnob(dx, dy) {
+    if (!elJoyKnob) return;
+    var max = 40;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    var k = d > max ? max / d : 1;
+    elJoyKnob.style.transform = 'translate(' + (dx * k) + 'px,' + (dy * k) + 'px)';
+  }
+
+  function onTouchStart(e) {
+    if (state.phase !== 'playing') return;
+    lastTouch = Date.now();
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    joy.active = true;
+    joy.ax = t.clientX;
+    joy.ay = t.clientY;
+    showJoy(t.clientX, t.clientY);
+    moveKnob(0, 0);
+  }
+
+  function onTouchMove(e) {
+    if (state.phase !== 'playing') return;
+    lastTouch = Date.now();
+    e.preventDefault();
+    if (!joy.active) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - joy.ax;
+    var dy = t.clientY - joy.ay;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 16) {
+      state.input.angle = Math.atan2(dy, dx);
+      state.input.active = true;
+    }
+    moveKnob(dx, dy);
+  }
+
+  function onTouchEnd(e) {
+    lastTouch = Date.now();
+    joy.active = false;
+    if (elJoyBase) elJoyBase.classList.remove('on');
+    if (elJoyKnob) elJoyKnob.style.transform = 'translate(0,0)';
+  }
+
+  var KEY_ANGLE = {
+    ArrowLeft: Math.PI, ArrowRight: 0, ArrowUp: -Math.PI / 2, ArrowDown: Math.PI / 2,
+    KeyA: Math.PI, KeyD: 0, KeyW: -Math.PI / 2, KeyS: Math.PI / 2
+  };
+
+  function onKeyDown(e) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.phase === 'playing') setBoost(true);
+      return;
+    }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (state.phase === 'playing') setBoost(true);
+      return;
+    }
+    if (KEY_ANGLE[e.code] !== undefined && state.phase === 'playing') {
+      state.input.angle = KEY_ANGLE[e.code];
+      state.input.active = true;
+      return;
+    }
+    if (e.code === 'Enter') {
+      if (state.phase === 'menu') startGame(state.diff.key, state.skin.id);
+      else if (state.phase === 'over') startGame(state.diff.key, state.skin.id);
+    }
+    if (e.code === 'Escape' && state.phase === 'playing') goHome();
+  }
+
+  function onKeyUp(e) {
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') setBoost(false);
+  }
+
+  function onVisibility() {
+    if (document.hidden) {
+      if (state.phase === 'playing') {
+        state.paused = true;
+        if (elPause) elPause.classList.remove('hidden');
+        setBoost(false);
+      }
+    }
+  }
+
+  function resumeFromPause() {
+    if (state.phase !== 'playing' || !state.paused) return false;
+    state.paused = false;
+    lastT = 0;
+    if (elPause) elPause.classList.add('hidden');
+    return true;
+  }
+
+  /* =========================================================
+     15. 시작 화면 UI
+     ========================================================= */
+  function buildSkinList() {
+    if (!elSkinList) return;
+    var html = '';
+    for (var i = 0; i < SKINS.length; i++) {
+      var sk = SKINS[i];
+      html += '<button class="skin' + (i === 0 ? ' active' : '') + '" type="button" data-skin="' + sk.id +
+        '" title="' + sk.name + '"><i style="background:radial-gradient(circle at 34% 30%,' + sk.glow + ',' + sk.body +
+        ' 62%,' + sk.dark + ');color:' + sk.body + '"></i></button>';
+    }
+    elSkinList.innerHTML = html;
+  }
+
+  function selectSkin(id) {
+    for (var i = 0; i < SKINS.length; i++) {
+      if (SKINS[i].id === id) {
+        state.skin = SKINS[i];
+        if (elSkinName) elSkinName.textContent = SKINS[i].name;
+      }
+    }
+    var btns = document.querySelectorAll('.skin');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('active', btns[j].getAttribute('data-skin') === id);
+    }
+    Sound.ui();
+  }
+
+  function selectDiff(key) {
+    state.diff = DIFF[key] || DIFF.normal;
+    for (var i = 0; i < diffBtns.length; i++) {
+      diffBtns[i].classList.toggle('active', diffBtns[i].getAttribute('data-diff') === state.diff.key);
+    }
+    Sound.ui();
+  }
+
+  function bindUi() {
+    for (var i = 0; i < diffBtns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () { selectDiff(btn.getAttribute('data-diff')); });
+      })(diffBtns[i]);
+    }
+
+    if (elSkinList) {
+      elSkinList.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== elSkinList && !t.getAttribute('data-skin')) t = t.parentNode;
+        if (t && t !== elSkinList && t.getAttribute('data-skin')) selectSkin(t.getAttribute('data-skin'));
+      });
+    }
+
+    if (elStart) elStart.addEventListener('click', function () { startGame(state.diff.key, state.skin.id); });
+    if (elRestart) elRestart.addEventListener('click', function () { startGame(state.diff.key, state.skin.id); });
+    if (elHome) elHome.addEventListener('click', function () { goHome(); });
+    if (elHudSound) elHudSound.addEventListener('click', function (e) { e.stopPropagation(); toggleSound(); });
+    if (elMenuSound) elMenuSound.addEventListener('click', function (e) { e.stopPropagation(); toggleSound(); });
+
+    if (elBoostBtn) {
+      elBoostBtn.addEventListener('touchstart', function (e) { e.preventDefault(); setBoost(true); }, { passive: false });
+      elBoostBtn.addEventListener('touchend', function (e) { e.preventDefault(); setBoost(false); }, { passive: false });
+      elBoostBtn.addEventListener('touchcancel', function () { setBoost(false); });
+      elBoostBtn.addEventListener('mousedown', function (e) { e.preventDefault(); setBoost(true); });
+      elBoostBtn.addEventListener('mouseup', function () { setBoost(false); });
+      elBoostBtn.addEventListener('mouseleave', function () { setBoost(false); });
+    }
+
+    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mouseup', onMouseUp);
+    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+    canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+    document.addEventListener('visibilitychange', onVisibility);
+
+    // 일시정지 해제 (화면 아무 곳이나 탭)
+    window.addEventListener('touchstart', function () { resumeFromPause(); });
+    window.addEventListener('mousedown', function () { resumeFromPause(); });
+  }
+
+  /* =========================================================
+     16. 메인 루프
+     ========================================================= */
+  var lastT = 0;
+  var rafId = 0;
+
+  function loop(t) {
+    rafId = window.requestAnimationFrame(loop);
+    if (!lastT) lastT = t;
+    var dt = (t - lastT) / 1000;
+    lastT = t;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+    if (state.phase === 'playing' && !state.paused) update(dt);
+    render();
+  }
+
+  function boot() {
+    resize();
+    buildSkinList();
+    bindUi();
+    state.best = loadBest();
+    if (elMenuBest) elMenuBest.textContent = fmt(state.best);
+    updateSoundButtons();
+    // 시작 화면 미리보기용 배경 뱀
+    state.camX = CONFIG.worldW / 2;
+    state.camY = CONFIG.worldH / 2;
+    if (window.requestAnimationFrame) rafId = window.requestAnimationFrame(loop);
+    else setInterval(function () { loop(Date.now()); }, 16);
+  }
+
+  boot();
+
+  /* =========================================================
+     17. 외부 확인용 핸들 (수업·검증용, 게임에는 영향 없음)
+     ========================================================= */
+  window.SnakeWar = {
+    version: '1.0.0',
+    state: state,
+    CONFIG: CONFIG,
+    DIFF: DIFF,
+    SKINS: SKINS,
+    start: startGame,
+    update: update,
+    render: render,
+    kill: killSnake,
+    addFood: addFood,
+    makeFood: makeRandomFood,
+    setInput: function (angle, boost) {
+      state.input.angle = angle;
+      state.input.active = true;
+      state.input.boost = !!boost;
+    },
+    stats: function () {
+      var out = [];
+      for (var i = 0; i < state.snakes.length; i++) {
+        var s = state.snakes[i];
+        out.push({
+          name: s.name, isPlayer: s.isPlayer, alive: s.alive,
+          score: Math.round(s.score), segments: s.segs.length,
+          x: Math.round(s.segs[0].x), y: Math.round(s.segs[0].y)
+        });
+      }
+      return out;
+    }
+  };
+})();
+</script>
+</body>
+</html>
